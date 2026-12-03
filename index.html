@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00695c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ward Madad">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Ward Madad</title>
+<style>
+/* Layout idea: standard mobile app shell: flat app bar, bottom navigation, list rows and cards with soft elevation, one task per screen. One accent (teal); green and red only mean go and stop. */
+:root {
+  --primary: #00695c;
+  --primary-d: #004d40;
+  --primary-t: #e0f2f1;
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --ink: #1b2b29;
+  --muted: #5f6f6c;
+  --line: #dde5e3;
+  --field: #c3d0cd;
+  --go: #1b7f3b;
+  --go-bg: #e6f4ea;
+  --stop: #c62828;
+  --stop-bg: #fdecea;
+  --warn: #7a4d00;
+  --warn-bg: #fff4d6;
+  --shadow: 0 1px 2px rgba(16, 40, 36, .08), 0 2px 8px rgba(16, 40, 36, .06);
+  --nav-h: 64px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); }
+[hidden] { display: none !important; }
+p, h1, h2, h3 { margin: 0; }
+h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+.muted { color: var(--muted); font-size: .92rem; }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* app bar */
+.appbar { position: sticky; top: 0; z-index: 10; background: var(--primary); color: #fff; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: env(safe-area-inset-top) 8px 0 16px; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); }
+.appbar h1 { font-size: 1.2rem; font-weight: 600; flex: 1; line-height: 1.2; }
+.iconbtn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.iconbtn:active { background: rgba(255, 255, 255, .18); }
+
+/* layout */
+.page { max-width: 560px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+/* buttons */
+.btn { min-height: 52px; border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 700; background: var(--primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); text-align: center; }
+.btn:active { filter: brightness(.9); }
+.btn.block { width: 100%; }
+.btn.outline { background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary); box-shadow: none; }
+.btn.go { background: var(--go); }
+.btn.stop { background: var(--stop); }
+.btn.sm { min-height: 40px; padding: 8px 14px; font-size: .92rem; border-radius: 10px; }
+.btn.text { background: transparent; color: var(--primary); box-shadow: none; min-height: 44px; }
+.btn:focus-visible, .iconbtn:focus-visible, .navbtn:focus-visible, .item:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+.file { position: relative; }
+.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+/* fields */
+label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .95rem; }
+input[type="text"], input[type="number"], select, textarea { font: inherit; font-weight: 500; min-height: 52px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--field); background: #fff; color: var(--ink); width: 100%; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+/* list rows */
+.list { display: flex; flex-direction: column; }
+.item { display: flex; gap: 14px; align-items: center; padding: 14px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+.item:last-child { border-bottom: 0; }
+.item:active { background: var(--primary-t); }
+.item .t { font-weight: 600; }
+.item .s { color: var(--muted); font-size: .9rem; }
+.item .chev { color: var(--muted); }
+.avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--primary-t); color: var(--primary); display: grid; place-items: center; overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.lg { width: 120px; height: 120px; border-radius: 24px; }
+.avatar.lg .ic { width: 44px; height: 44px; }
+.avatar.sm { width: 40px; height: 40px; }
+
+/* chips and status */
+.chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: .82rem; font-weight: 700; background: var(--primary-t); color: var(--primary-d); }
+.chip.ok { background: var(--go-bg); color: var(--go); }
+.chip.mid { background: var(--warn-bg); color: var(--warn); }
+.chip.full { background: var(--stop-bg); color: var(--stop); }
+.chip.none { background: #eceff0; color: var(--muted); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+.stat b { display: block; font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .88rem; }
+.msg { border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: .95rem; }
+.msg.ok { background: var(--go-bg); color: var(--go); }
+.msg.bad { background: var(--stop-bg); color: var(--stop); }
+.msg.warn { background: var(--warn-bg); color: var(--warn); }
+
+/* progress */
+.prog { display: flex; flex-direction: column; gap: 6px; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+
+/* result banner */
+.banner { border-radius: 16px; padding: 24px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; box-shadow: var(--shadow); }
+.banner.go { background: var(--go-bg); color: var(--go); border: 1.5px solid var(--go); }
+.banner.stop { background: var(--stop-bg); color: var(--stop); border: 1.5px solid var(--stop); }
+.banner .badge { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.banner.go .badge { background: var(--go); }
+.banner.stop .badge { background: var(--stop); }
+.banner .badge .ic { width: 34px; height: 34px; stroke-width: 3; }
+.banner h2 { font-size: 1.7rem; }
+.banner p { color: var(--ink); font-weight: 500; }
+
+/* choice cards */
+.choice { display: flex; gap: 14px; align-items: center; padding: 16px; border: 1.5px solid var(--field); border-radius: 14px; background: #fff; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; box-shadow: var(--shadow); }
+.choice:active { border-color: var(--primary); background: var(--primary-t); }
+.choice b { display: block; font-size: 1.05rem; }
+.choice span.s { color: var(--muted); font-size: .9rem; }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.yn .btn { min-height: 68px; font-size: 1.25rem; }
+
+/* route steps */
+.step { display: flex; gap: 12px; align-items: flex-start; padding-top: 12px; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; padding-top: 0; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; flex: none; font-size: .95rem; }
+.step img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; margin-top: 8px; display: block; }
+.timer { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* bottom nav */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 8px rgba(16, 40, 36, .08); }
+.navbtn { min-height: var(--nav-h); border: 0; background: transparent; font: inherit; font-size: .74rem; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; position: relative; }
+.navbtn[aria-current="page"] { color: var(--primary); }
+.navbtn[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 36px; height: 3px; border-radius: 0 0 3px 3px; background: var(--primary); }
+
+/* camera */
+#camBox { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; }
+#camBox video { flex: 1; min-height: 0; width: 100%; object-fit: cover; background: #000; }
+.camBar { display: flex; align-items: center; justify-content: space-around; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); background: #000; }
+.shutter { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
+.shutter:active { transform: scale(.94); }
+.camBar .iconbtn { color: #fff; background: rgba(255, 255, 255, .16); width: 52px; height: 52px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 18v-5a3 3 0 0 0-3-3h-7v4"/><circle cx="7" cy="11" r="2"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M3 12h11M10 8l4 4-4 4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c3 0 4.5 2 4.5 5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></symbol>
+  </defs>
+</svg>
+
+<header class="appbar">
+  <h1 id="title">Ward Madad</h1>
+  <button class="iconbtn" id="backBtn" type="button" aria-label="Home par wapas" hidden><svg class="ic"><use href="#i-home"/></svg></button>
+</header>
+
+<main class="page">
+
+  <!-- HOME -->
+  <section id="s-home" class="stack">
+    <div class="stats">
+      <div class="stat"><b id="stIn">0</b><span>log abhi andar hain</span></div>
+      <div class="stat"><b id="stPat">0</b><span>mareez likhe hain</span></div>
+    </div>
+    <div class="card" style="padding:4px 12px">
+      <div class="list">
+        <button class="item" data-go="pat" type="button"><span class="avatar"><svg class="ic"><use href="#i-bed"/></svg></span><span class="grow"><span class="t">Mareez likhein</span><br><span class="s">Naam, bed number aur tasveer</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="item" data-go="enter" type="button"><span class="avatar"><svg class="ic"><use href="#i-login"/></svg></span><span class="grow"><span class="t">Andar jana</span><br><span class="s">Milne walon ki entry</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="item" data-go="inside" type="button"><span class="avatar"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow"><span class="t">Abhi andar kaun hai</span><br><span class="s">Bahar jane ka waqt likhein</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="item" data-go="parchi" type="button"><span class="avatar"><svg class="ic"><use href="#i-file"/></svg></span><span class="grow"><span class="t">Parchi madad</span><br><span class="s">Test check aur lab ka raasta</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="item" data-go="route" type="button"><span class="avatar"><svg class="ic"><use href="#i-route"/></svg></span><span class="grow"><span class="t">Raaste likhein</span><br><span class="s">Staff ke liye</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+    <div class="msg warn">Yeh demo hai. Data sirf is phone mein rehta hai. Sirf apni marzi se aaye logon ke sath azmayein.</div>
+    <div class="row" style="justify-content:center">
+      <button class="btn text sm" id="wipeBtn" type="button">Saara demo data mita dein</button>
+      <span id="wipeAsk" hidden class="row">
+        <button class="btn stop sm" id="wipeYes" type="button">Haan, mita dein</button>
+        <button class="btn outline sm" id="wipeNo" type="button">Nahi</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- ADD PATIENT -->
+  <section id="s-pat" class="stack" hidden>
+    <div class="card">
+      <label class="f" for="patName">Mareez ka naam
+        <input id="patName" type="text" autocomplete="off" placeholder="Poora naam likhein">
+      </label>
+      <label class="f" for="patBed">Bed number
+        <input id="patBed" type="number" inputmode="numeric" min="1" placeholder="Maslan 15">
+      </label>
+      <div class="stack" style="gap:10px">
+        <div style="font-weight:600;font-size:.95rem">Mareez ki tasveer (zaroori nahi)</div>
+        <div class="row" style="flex-wrap:nowrap;align-items:center">
+          <div class="avatar lg" id="patThumb"><svg class="ic"><use href="#i-person"/></svg></div>
+          <div class="grow stack" style="gap:8px">
+            <button class="btn outline sm" id="patLive" type="button"><svg class="ic"><use href="#i-camera"/></svg>Live camera</button>
+            <label class="btn outline sm file"><svg class="ic"><use href="#i-camera"/></svg>Phone se tasveer<input id="patFile" type="file" accept="image/*" capture="user"></label>
+          </div>
+        </div>
+      </div>
+      <button class="btn block" id="patSave" type="button"><svg class="ic"><use href="#i-check"/></svg>Mareez save karein</button>
+      <div id="patMsg" role="status" aria-live="polite"></div>
+    </div>
+    <div id="patList" class="stack"></div>
+  </section>
+
+  <!-- ENTER WIZARD -->
+  <section id="s-enter" class="stack" hidden>
+    <div class="prog" id="enterProg"></div>
+    <div id="enterBody" class="stack"></div>
+  </section>
+
+  <!-- INSIDE -->
+  <section id="s-inside" class="stack" hidden></section>
+
+  <!-- PARCHI WIZARD -->
+  <section id="s-parchi" class="stack" hidden>
+    <div class="prog" id="parchiProg"></div>
+    <div id="parchiBody" class="stack"></div>
+  </section>
+
+  <!-- ROUTE EDITOR -->
+  <section id="s-route" class="stack" hidden>
+    <div class="card">
+      <label class="f" for="rTest">Kis test ka raasta likh rahe hain?
+        <select id="rTest"></select>
+      </label>
+      <div id="rSteps" class="stack" style="gap:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Naya qadam</h2>
+      <label class="f" for="rText">Kya karna hai?
+        <textarea id="rText" rows="2" placeholder="Maslan: gate se seedha jayen, phir left"></textarea>
+      </label>
+      <div class="row" style="flex-wrap:nowrap;align-items:center">
+        <div class="avatar lg" id="rThumb"><svg class="ic"><use href="#i-camera"/></svg></div>
+        <div class="grow stack" style="gap:8px">
+          <button class="btn outline sm" id="rLive" type="button"><svg class="ic"><use href="#i-camera"/></svg>Live camera</button>
+          <label class="btn outline sm file"><svg class="ic"><use href="#i-camera"/></svg>Phone se tasveer<input id="rFile" type="file" accept="image/*" capture="environment"></label>
+        </div>
+      </div>
+      <button class="btn block" id="rAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Qadam shamil karein</button>
+      <button class="btn text sm" id="rUndo" type="button" style="align-self:flex-start">Aakhri qadam hatayen</button>
+      <div id="rMsg" role="status" aria-live="polite" class="muted"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Mukhya menu">
+  <button class="navbtn" data-go="home" type="button"><svg class="ic"><use href="#i-home"/></svg>Home</button>
+  <button class="navbtn" data-go="pat" type="button"><svg class="ic"><use href="#i-bed"/></svg>Mareez</button>
+  <button class="navbtn" data-go="enter" type="button"><svg class="ic"><use href="#i-login"/></svg>Entry</button>
+  <button class="navbtn" data-go="inside" type="button"><svg class="ic"><use href="#i-users"/></svg>Andar</button>
+  <button class="navbtn" data-go="parchi" type="button"><svg class="ic"><use href="#i-file"/></svg>Parchi</button>
+</nav>
+
+<div id="camBox" hidden>
+  <video id="camVid" autoplay playsinline muted></video>
+  <div class="camBar">
+    <button class="iconbtn" id="camFlip" type="button" aria-label="Camera badlein"><svg class="ic"><use href="#i-flip"/></svg></button>
+    <button class="shutter" id="camShot" type="button" aria-label="Tasveer lein"></button>
+    <button class="iconbtn" id="camClose" type="button" aria-label="Camera band karein"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var WK = "wc-demo-v2", PK = "pg-demo-v1", TK = "pg-timer-v1";
+  var MAX_ATT = 1, MAX_VIS = 2;
+  var TESTS = ["CBC", "X-ray", "Ultrasound", "Doosra test"];
+
+  function loadJSON(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function hm(ts) { return new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
+  function ic(n) { return '<svg class="ic"><use href="#i-' + n + '"/></svg>'; }
+  function avatar(src, cls, icon) { return '<span class="avatar ' + (cls || "") + '">' + (src ? '<img alt="" src="' + src + '">' : ic(icon || "person")) + '</span>'; }
+
+  /* ---------- screens ---------- */
+  var TITLES = { home: "Ward Madad", pat: "Mareez likhein", enter: "Andar jana", inside: "Abhi andar kaun hai", parchi: "Parchi madad", route: "Raaste likhein" };
+  var NAV = { home: "home", pat: "pat", enter: "enter", inside: "inside", parchi: "parchi", route: "home" };
+  function show(name) {
+    stopCam();
+    ["home", "pat", "enter", "inside", "parchi", "route"].forEach(function (n) { $("s-" + n).hidden = n !== name; });
+    $("title").textContent = TITLES[name];
+    $("backBtn").hidden = name === "home";
+    document.querySelectorAll(".navbtn").forEach(function (b) { if (b.getAttribute("data-go") === NAV[name]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    window.scrollTo(0, 0);
+    if (name === "enter") { w = { step: 1, pid: null, role: null, name: "", photo: null, result: null }; renderEnter(); }
+    if (name === "parchi") { p = { step: 0, test: null, ans: {} }; renderParchi(); }
+    if (name === "pat") { $("patMsg").innerHTML = ""; renderPatList(); }
+    if (name === "inside") renderInside();
+    if (name === "route") renderRoute();
+    if (name === "home") renderHome();
+  }
+  $("backBtn").onclick = function () { show("home"); };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]"); if (b) show(b.getAttribute("data-go"));
+  });
+
+  /* ---------- live camera (needs https and camera permission) ---------- */
+  var camStream = null, camCb = null, camFacing = "user";
+  function stopCam() {
+    if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+    $("camVid").srcObject = null; $("camBox").hidden = true;
+  }
+  function openStream(onFail) {
+    if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing }, audio: false }).then(function (s) {
+      camStream = s; $("camVid").srcObject = s; $("camBox").hidden = false;
+      var pl = $("camVid").play(); if (pl && pl.catch) pl.catch(function () {});
+    }).catch(function () { onFail(); });
+  }
+  function startCam(cb, onFail, facing) {
+    camCb = cb; camFacing = facing || "user";
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { onFail(); return; }
+      openStream(onFail);
+    } catch (e) { onFail(); }
+  }
+  $("camFlip").onclick = function () { camFacing = camFacing === "user" ? "environment" : "user"; openStream(function () {}); };
+  $("camShot").onclick = function () {
+    var v = $("camVid"); if (!v.videoWidth) return;
+    var s = 240 / Math.max(v.videoWidth, v.videoHeight); if (s > 1) s = 1;
+    var c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    var d = c.toDataURL("image/jpeg", 0.65), cb = camCb; stopCam(); if (cb) cb(d);
+  };
+  $("camClose").onclick = stopCam;
+  var LIVE_FAIL = "Live camera nahi khul saka. Camera ki ijazat dein, ya 'Phone se tasveer' dabayen.";
+
+  function shrink(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var s = 240 / Math.max(img.width, img.height); if (s > 1) s = 1;
+        var c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL("image/jpeg", 0.65));
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+  function bindFile(inputId, cb) {
+    $(inputId).onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      shrink(f, function (d) { if (d) cb(d); e.target.value = ""; });
+    };
+  }
+
+  /* ---------- data ---------- */
+  var state = loadJSON(WK, { patients: [], log: [] });
+  if (!state.patients) state.patients = [];
+  if (!state.log) state.log = [];
+  function persist(box) { if (!saveJSON(WK, state) && box) $(box).innerHTML = '<div class="msg warn">Phone mein jagah nahi bachi, data mehfooz nahi hua.</div>'; }
+  function patientById(id) { for (var i = 0; i < state.patients.length; i++) if (state.patients[i].id === id) return state.patients[i]; return null; }
+  function inside(pid) { return state.log.filter(function (r) { return r.pid === pid && !r.outAt; }); }
+  function bedTaken(bed, except) { return state.patients.some(function (x) { return x.bed === bed && x.id !== except; }); }
+  function sortedPats() { return state.patients.slice().sort(function (a, b) { return Number(a.bed) - Number(b.bed); }); }
+  function counts(pid) { var l = inside(pid), a = l.filter(function (r) { return r.role === "att"; }).length; return { att: a, vis: l.length - a, all: l.length, list: l }; }
+  function chip(n) { return n === 0 ? '<span class="chip none">0/3 khali</span>' : (n >= 3 ? '<span class="chip full">3/3 bhara</span>' : (n === 2 ? '<span class="chip mid">2/3</span>' : '<span class="chip ok">1/3</span>')); }
+  function progress(el, step, total, label) {
+    $(el).innerHTML = '<div class="muted" style="font-weight:600">' + esc(label) + ' ' + step + ' / ' + total + '</div><div class="bar"><i style="width:' + Math.round(step / total * 100) + '%"></i></div>';
+    $(el).hidden = false;
+  }
+
+  /* ---------- home ---------- */
+  function renderHome() {
+    $("stIn").textContent = state.log.filter(function (r) { return !r.outAt; }).length;
+    $("stPat").textContent = state.patients.length;
+  }
+  $("wipeBtn").onclick = function () { $("wipeBtn").hidden = true; $("wipeAsk").hidden = false; };
+  $("wipeNo").onclick = function () { $("wipeBtn").hidden = false; $("wipeAsk").hidden = true; };
+  $("wipeYes").onclick = function () { state = { patients: [], log: [] }; persist(); $("wipeBtn").hidden = false; $("wipeAsk").hidden = true; renderHome(); };
+
+  /* ---------- add patient ---------- */
+  var patPhoto = null;
+  function setPatPhoto(d) { patPhoto = d; $("patThumb").innerHTML = '<img alt="Mareez ki tasveer" src="' + d + '">'; }
+  bindFile("patFile", setPatPhoto);
+  $("patLive").onclick = function () { startCam(setPatPhoto, function () { $("patMsg").innerHTML = '<div class="msg warn">' + LIVE_FAIL + '</div>'; }, "user"); };
+  $("patSave").onclick = function () {
+    var name = $("patName").value.trim(), bed = $("patBed").value.trim(), box = $("patMsg");
+    if (!name) { box.innerHTML = '<div class="msg warn">Mareez ka naam likhein.</div>'; return; }
+    if (!bed || Number(bed) < 1) { box.innerHTML = '<div class="msg warn">Bed number likhein.</div>'; return; }
+    bed = String(Number(bed));
+    if (bedTaken(bed)) { box.innerHTML = '<div class="msg bad">Bed ' + esc(bed) + ' par pehle se mareez hai. Pehle usay hataen ya bed badlein.</div>'; return; }
+    state.patients.push({ id: "p" + Date.now() + Math.random().toString(36).slice(2, 5), name: name, bed: bed, photo: patPhoto });
+    persist("patMsg");
+    box.innerHTML = '<div class="msg ok">' + esc(name) + ' Bed ' + esc(bed) + ' par likh liye gaye.</div>';
+    $("patName").value = ""; $("patBed").value = ""; patPhoto = null; $("patThumb").innerHTML = ic("person");
+    renderPatList();
+  };
+  function renderPatList() {
+    var pats = sortedPats();
+    $("patList").innerHTML = pats.length ? '<h2>Likhe hue mareez</h2>' + pats.map(function (x) {
+      return '<div class="card"><div class="row" style="flex-wrap:nowrap">' + avatar(x.photo) + '<div class="grow"><div style="font-weight:700;overflow-wrap:anywhere">' + esc(x.name) + '</div><div class="muted">Bed ' + esc(x.bed) + '</div></div></div>' +
+        '<div class="row"><input type="number" inputmode="numeric" min="1" value="' + esc(x.bed) + '" data-bed="' + x.id + '" aria-label="Naya bed number" style="width:96px;min-height:40px;padding:8px 10px">' +
+        '<button class="btn outline sm" data-save="' + x.id + '" type="button">Bed badlein</button>' +
+        '<button class="btn text sm" data-del="' + x.id + '" type="button" style="color:var(--stop)">' + ic("trash") + 'Hataen</button></div></div>';
+    }).join("") : '<p class="muted" style="text-align:center">Abhi koi mareez nahi likha.</p>';
+  }
+  $("patList").onclick = function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    var box = $("patMsg"), sid = t.getAttribute("data-save"), did = t.getAttribute("data-del");
+    function top() { window.scrollTo(0, 0); }
+    if (sid) {
+      var x = patientById(sid), inp = document.querySelector('input[data-bed="' + sid + '"]');
+      if (!inp.value || Number(inp.value) < 1) { box.innerHTML = '<div class="msg warn">Sahi bed number likhein.</div>'; top(); return; }
+      var nb = String(Number(inp.value));
+      if (bedTaken(nb, sid)) { box.innerHTML = '<div class="msg bad">Bed ' + esc(nb) + ' par doosra mareez hai.</div>'; top(); return; }
+      x.bed = nb; persist("patMsg"); box.innerHTML = '<div class="msg ok">' + esc(x.name) + ' ka bed ab ' + esc(nb) + ' hai.</div>'; renderPatList(); top();
+    }
+    if (did) {
+      var q = patientById(did);
+      if (inside(did).length) { box.innerHTML = '<div class="msg bad">' + esc(q.name) + ' ke sath abhi log andar hain. Pehle unhein bahar karein.</div>'; top(); return; }
+      if (t.getAttribute("data-armed") !== "1") { t.setAttribute("data-armed", "1"); t.innerHTML = "Pakka hataen?"; return; }
+      state.patients = state.patients.filter(function (y) { return y.id !== did; });
+      persist("patMsg"); box.innerHTML = '<div class="msg ok">' + esc(q.name) + ' ko hata diya.</div>'; renderPatList(); top();
+    }
+  };
+
+  /* ---------- enter wizard ---------- */
+  var w = { step: 1 };
+  function renderEnter() {
+    var body = $("enterBody");
+    if (w.step > 4) $("enterProg").hidden = true; else progress("enterProg", w.step, 4, "Qadam");
+    if (w.step === 1) {
+      var pats = sortedPats();
+      if (!pats.length) { $("enterProg").hidden = true; body.innerHTML = '<h2>Pehle mareez likhein</h2><p class="muted">Abhi koi mareez nahi likha gaya.</p><button class="btn block" data-go="pat" type="button">Mareez likhein</button>'; return; }
+      body.innerHTML = '<h2>Kis mareez se milna hai?</h2><div class="stack" style="gap:10px">' + pats.map(function (x) {
+        var c = counts(x.id);
+        return '<button class="choice" data-pick="' + x.id + '" type="button">' + avatar(x.photo) + '<span class="grow"><b style="overflow-wrap:anywhere">' + esc(x.name) + '</b><span class="s">Bed ' + esc(x.bed) + ' · ' + c.all + '/3 andar</span></span>' + ic("chev") + '</button>';
+      }).join("") + '</div>';
+    }
+    if (w.step === 2) {
+      var pt = patientById(w.pid), c2 = counts(w.pid);
+      body.innerHTML = '<h2>Aap kon hain?</h2><p class="muted">' + esc(pt.name) + ', Bed ' + esc(pt.bed) + '. Attendant ' + c2.att + '/' + MAX_ATT + ', Mulaqati ' + c2.vis + '/' + MAX_VIS + ' andar hain.</p>' +
+        '<button class="choice" data-role="att" type="button">' + avatar(null, "", "person") + '<span class="grow"><b>Attendant</b><span class="s">Mareez ke sath rehne wala</span></span>' + ic("chev") + '</button>' +
+        '<button class="choice" data-role="vis" type="button">' + avatar(null, "", "users") + '<span class="grow"><b>Mulaqati</b><span class="s">Sirf milne aaya hun</span></span>' + ic("chev") + '</button>' +
+        '<button class="btn text" data-back="1" type="button">Wapas</button>';
+    }
+    if (w.step === 3) {
+      body.innerHTML = '<h2>Aap ka naam</h2><input id="wName" type="text" autocomplete="off" placeholder="Apna naam likhein" value="' + esc(w.name) + '"><div id="wMsg" role="status" aria-live="polite"></div><button class="btn block" id="wNext3" type="button">Aage</button><button class="btn text" data-back="1" type="button">Wapas</button>';
+    }
+    if (w.step === 4) {
+      body.innerHTML = '<h2>Apne chehre ki tasveer</h2><div style="display:flex;justify-content:center">' + avatar(w.photo, "lg") + '</div>' +
+        '<button class="btn outline block" id="wLive" type="button">' + ic("camera") + 'Live camera kholein</button>' +
+        '<label class="btn outline block file">' + ic("camera") + 'Phone se tasveer lein<input id="wFile" type="file" accept="image/*" capture="user"></label>' +
+        '<div id="wMsg" role="status" aria-live="polite"></div>' +
+        '<button class="btn block" id="wNext4" type="button">Check karein</button><button class="btn text" data-back="1" type="button">Wapas</button>';
+      bindFile("wFile", function (d) { w.photo = d; finishEnter(); });
+    }
+    if (w.step === 5) {
+      var r = w.result;
+      body.innerHTML = '<div class="banner ' + (r.ok ? "go" : "stop") + '"><div class="badge">' + ic(r.ok ? "check" : "x") + '</div><h2>' + (r.ok ? "Jayen" : "Ruk jayen") + '</h2><p>' + esc(r.msg) + '</p></div>' +
+        '<button class="btn block" data-go="inside" type="button">Abhi andar kaun hai</button>' +
+        '<button class="btn outline block" data-go="enter" type="button">Nayi entry</button>';
+    }
+  }
+  $("enterBody").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var pick = b.getAttribute("data-pick"), r = b.getAttribute("data-role");
+    if (b.getAttribute("data-back")) { w.step = Math.max(1, w.step - 1); renderEnter(); window.scrollTo(0, 0); return; }
+    if (pick) { w.pid = pick; w.step = 2; renderEnter(); window.scrollTo(0, 0); return; }
+    if (r) { w.role = r; w.step = 3; renderEnter(); window.scrollTo(0, 0); return; }
+    if (b.id === "wNext3") {
+      var nm = $("wName").value.trim();
+      if (!nm) { $("wMsg").innerHTML = '<div class="msg warn">Apna naam likhein.</div>'; return; }
+      w.name = nm; w.step = 4; renderEnter(); window.scrollTo(0, 0); return;
+    }
+    if (b.id === "wLive") { startCam(function (d) { w.photo = d; finishEnter(); }, function () { $("wMsg").innerHTML = '<div class="msg warn">' + LIVE_FAIL + '</div>'; }, "user"); return; }
+    if (b.id === "wNext4") {
+      if (!w.photo) {
+        $("wMsg").innerHTML = '<div class="msg warn">Tasveer nahi hai. Live camera khul raha hai.</div>';
+        startCam(function (d) { w.photo = d; finishEnter(); }, function () { $("wMsg").innerHTML = '<div class="msg warn">Tasveer zaroori hai. ' + LIVE_FAIL + '</div>'; }, "user");
+        return;
+      }
+      finishEnter();
+    }
+  };
+  function finishEnter() {
+    var pt = patientById(w.pid), c = counts(w.pid), res;
+    if (w.role === "att" && c.att >= MAX_ATT) res = { ok: false, msg: pt.name + ' (Bed ' + pt.bed + ') ke sath attendant pehle se andar hai. Woh bahar aayen, ya aap Mulaqati ban kar jayen.' };
+    else if (w.role === "vis" && c.vis >= MAX_VIS) res = { ok: false, msg: pt.name + ' (Bed ' + pt.bed + ') ke sath 2 mulaqati pehle se andar hain. Koi bahar aaye to jayen.' };
+    else {
+      state.log.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), pid: w.pid, bed: pt.bed, patient: pt.name, name: w.name, role: w.role, photo: w.photo, inAt: Date.now(), outAt: null });
+      persist();
+      res = { ok: true, msg: w.name + ' ko ' + pt.name + ' (Bed ' + pt.bed + ') ke liye ijazat hai. Waqt ' + hm(Date.now()) + ' likh liya.' };
+    }
+    w.result = res; w.step = 5; renderEnter(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- who is inside ---------- */
+  function renderInside() {
+    var pats = sortedPats(), el = $("s-inside");
+    if (!pats.length) { el.innerHTML = '<p class="muted" style="text-align:center">Abhi koi mareez nahi likha.</p><button class="btn block" data-go="pat" type="button">Mareez likhein</button>'; return; }
+    el.innerHTML = pats.map(function (x) {
+      var c = counts(x.id);
+      var people = c.list.map(function (r) {
+        return '<div class="row" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:12px">' + avatar(r.photo, "sm") + '<div class="grow"><div style="font-weight:600;overflow-wrap:anywhere">' + esc(r.name) + '</div><div class="muted">' + (r.role === "att" ? "Attendant" : "Mulaqati") + ' · ' + hm(r.inAt) + ' se andar</div></div><button class="btn outline sm" data-out="' + r.id + '" type="button">Bahar gaya</button></div>';
+      }).join("");
+      return '<div class="card"><div class="row" style="flex-wrap:nowrap">' + avatar(x.photo) + '<div class="grow"><div style="font-weight:700;overflow-wrap:anywhere">' + esc(x.name) + '</div><div class="muted">Bed ' + esc(x.bed) + ' · Attendant ' + c.att + '/' + MAX_ATT + ' · Mulaqati ' + c.vis + '/' + MAX_VIS + '</div></div>' + chip(c.all) + '</div>' + people + '</div>';
+    }).join("") + historyHtml();
+  }
+  function historyHtml() {
+    var rec = state.log.slice().sort(function (a, b) { return Math.max(b.inAt, b.outAt || 0) - Math.max(a.inAt, a.outAt || 0); }).slice(0, 10);
+    if (!rec.length) return "";
+    return '<div class="card"><h2>Aakhri record</h2>' + rec.map(function (r) {
+      return '<div style="border-top:1px solid var(--line);padding-top:10px"><div style="font-weight:600;overflow-wrap:anywhere">' + esc(r.name) + ' <span class="muted">· ' + (r.role === "att" ? "Attendant" : "Mulaqati") + '</span></div><div class="muted">' + esc(r.patient || "") + ' · Bed ' + esc(r.bed) + '<br>Andar ' + hm(r.inAt) + (r.outAt ? ' · Bahar ' + hm(r.outAt) : ' · abhi andar') + '</div></div>';
+    }).join("") + '</div>';
+  }
+  $("s-inside").onclick = function (e) {
+    var b = e.target.closest("[data-out]"); if (!b) return;
+    var id = b.getAttribute("data-out");
+    state.log.forEach(function (r) { if (r.id === id && !r.outAt) r.outAt = Date.now(); });
+    persist(); renderInside();
+  };
+
+  /* ---------- parchi wizard ---------- */
+  var routes = loadJSON(PK, {});
+  var Q = [
+    { k: "stamp", q: "Parchi par doctor ka stamp hai?", fix: "Doctor se parchi par stamp lagwayen." },
+    { k: "sign", q: "Parchi par doctor ka dastakhat hai?", fix: "Doctor se dastakhat karwayen." },
+    { k: "reg", q: "Parchi par registration number likha hai?", fix: "Registration number likhwayen, warna lab mein test nazar nahi aata." },
+    { k: "sample", q: "Mareez ka sample ho chuka hai?", fix: "Pehle sample dein, phir lab jayen." }
+  ];
+  var p = { step: 0 };
+  function renderParchi() {
+    var body = $("parchiBody");
+    if (p.step > 4) $("parchiProg").hidden = true; else progress("parchiProg", p.step + 1, 5, "Qadam");
+    if (p.step === 0) {
+      body.innerHTML = '<h2>Konsa test hai?</h2><div class="stack" style="gap:10px">' + TESTS.map(function (t) { return '<button class="choice" data-test="' + esc(t) + '" type="button">' + avatar(null, "", "file") + '<span class="grow"><b>' + esc(t) + '</b></span>' + ic("chev") + '</button>'; }).join("") + '</div>';
+      return;
+    }
+    if (p.step >= 1 && p.step <= 4) {
+      var q = Q[p.step - 1];
+      body.innerHTML = '<h2>' + esc(q.q) + '</h2><div class="yn"><button class="btn go" data-ans="1" type="button">Haan</button><button class="btn stop" data-ans="0" type="button">Nahi</button></div><button class="btn text" data-prev="1" type="button">Pichla sawal</button>';
+      return;
+    }
+    var need = Q.filter(function (x) { return p.ans[x.k] !== true; });
+    if (need.length) {
+      body.innerHTML = '<div class="banner stop"><div class="badge">' + ic("x") + '</div><h2>Abhi lab na jayen</h2><p>Pehle yeh karein:</p></div><div class="card">' + need.map(function (x) { return '<div class="msg bad">' + esc(x.fix) + '</div>'; }).join("") + '</div><button class="btn block" id="pAgain" type="button">Dobara shuru karein</button>';
+      return;
+    }
+    var steps = routes[p.test] || [];
+    body.innerHTML = '<div class="banner go"><div class="badge">' + ic("check") + '</div><h2>Sab theek hai</h2><p>' + esc(p.test) + ' ke liye ab lab ki taraf chalein.</p></div>' +
+      '<div class="card"><h2>' + esc(p.test) + ' lab ka raasta</h2>' +
+      (steps.length ? steps.map(function (s, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div class="grow"><p style="font-weight:600">' + esc(s.text || "") + '</p>' + (s.photo ? '<img alt="Qadam ' + (i + 1) + '" src="' + s.photo + '">' : "") + '</div></div>'; }).join("") : '<p class="muted">Is test ka raasta abhi nahi likha gaya.</p><button class="btn outline sm" data-go="route" type="button" style="align-self:flex-start">Raasta likhein</button>') +
+      (steps.length ? '<button class="btn outline sm" id="pSpeak" type="button" style="align-self:flex-start">' + ic("volume") + 'Awaaz mein sunein</button><div id="pSpeakMsg" class="muted" role="status"></div>' : '') + '</div>' +
+      '<div class="card"><h2>Report ka waqt</h2><p class="muted">Parchi lab mein dene ke baad report tqreeban 2 ghante mein milti hai.</p><div id="timerBox"></div><div class="row"><button class="btn sm" id="pTimer" type="button">Parchi lab mein de di</button><button class="btn text sm" id="pTimerClr" type="button">Timer hatayen</button></div></div>';
+    renderTimer();
+  }
+  $("parchiBody").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var t = b.getAttribute("data-test"), a = b.getAttribute("data-ans");
+    if (t) { p.test = t; p.ans = {}; p.step = 1; renderParchi(); window.scrollTo(0, 0); return; }
+    if (a !== null) { p.ans[Q[p.step - 1].k] = a === "1"; p.step++; renderParchi(); window.scrollTo(0, 0); return; }
+    if (b.getAttribute("data-prev")) { p.step = Math.max(0, p.step - 1); renderParchi(); return; }
+    if (b.id === "pAgain") { p = { step: 0, test: null, ans: {} }; renderParchi(); window.scrollTo(0, 0); return; }
+    if (b.id === "pSpeak") {
+      var box = $("pSpeakMsg"), st = routes[p.test] || [];
+      try {
+        if (!window.speechSynthesis) { box.textContent = "Is phone par awaaz ki sahulat nahi hai."; return; }
+        window.speechSynthesis.cancel();
+        st.forEach(function (s, i) { var u = new SpeechSynthesisUtterance("Qadam " + (i + 1) + ". " + (s.text || "")); u.lang = "ur-PK"; window.speechSynthesis.speak(u); });
+        box.textContent = "Awaaz na aaye to phone mein Urdu text-to-speech zubaan check karein.";
+      } catch (err) { box.textContent = "Awaaz chalane mein masla aaya."; }
+    }
+    if (b.id === "pTimer") { saveJSON(TK, { due: Date.now() + 2 * 3600 * 1000 }); renderTimer(); }
+    if (b.id === "pTimerClr") { try { localStorage.removeItem(TK); } catch (er) {} renderTimer(); }
+  };
+  var tick = null;
+  function renderTimer() {
+    var box = $("timerBox"); if (!box) return;
+    var t = loadJSON(TK, null);
+    if (tick) { clearInterval(tick); tick = null; }
+    if (!t) { box.innerHTML = '<p class="muted">Timer shuru nahi hua.</p>'; return; }
+    function paint() {
+      var el = $("timerBox"); if (!el) { clearInterval(tick); return; }
+      var left = t.due - Date.now();
+      if (left <= 0) { el.innerHTML = '<div class="msg ok">Report tayyar honi chahiye. Lab se le lein.</div>'; clearInterval(tick); return; }
+      var m = Math.floor(left / 60000);
+      el.innerHTML = '<div class="timer">' + Math.floor(m / 60) + ' ghante ' + (m % 60) + ' minute baqi</div><p class="muted">Report tqreeban ' + hm(t.due) + ' par milegi.</p>';
+    }
+    paint(); tick = setInterval(paint, 30000);
+  }
+
+  /* ---------- route editor ---------- */
+  var rPhoto = null;
+  function setRPhoto(d) { rPhoto = d; $("rThumb").innerHTML = '<img alt="" src="' + d + '">'; }
+  bindFile("rFile", setRPhoto);
+  $("rLive").onclick = function () { startCam(setRPhoto, function () { $("rMsg").textContent = LIVE_FAIL; }, "environment"); };
+  $("rTest").innerHTML = TESTS.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join("");
+  $("rTest").onchange = renderRoute;
+  function renderRoute() {
+    var steps = routes[$("rTest").value] || [];
+    $("rSteps").innerHTML = steps.length ? steps.map(function (s, i) {
+      return '<div class="step"><div class="num">' + (i + 1) + '</div><div class="grow"><p style="font-weight:600">' + esc(s.text || "") + '</p>' + (s.photo ? '<img alt="" src="' + s.photo + '">' : "") + '</div></div>';
+    }).join("") : '<p class="muted">Is test ka koi qadam nahi likha.</p>';
+  }
+  $("rAdd").onclick = function () {
+    var txt = $("rText").value.trim(), t = $("rTest").value;
+    if (!txt && !rPhoto) { $("rMsg").textContent = "Qadam ka matn ya tasveer dein."; return; }
+    routes[t] = routes[t] || []; routes[t].push({ text: txt, photo: rPhoto });
+    if (!saveJSON(PK, routes)) { routes[t].pop(); $("rMsg").textContent = "Phone mein jagah kam hai."; return; }
+    $("rText").value = ""; rPhoto = null; $("rThumb").innerHTML = ic("camera"); $("rMsg").textContent = ""; renderRoute();
+  };
+  $("rUndo").onclick = function () { var t = $("rTest").value; if (routes[t] && routes[t].length) { routes[t].pop(); saveJSON(PK, routes); renderRoute(); } };
+
+  /* ---------- offline shell ---------- */
+  try {
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  } catch (e) {}
+
+  show("home");
+})();
+</script>
+</body>
+</html>
